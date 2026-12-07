@@ -1,0 +1,9 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/v1/quantum/exposure", "destination": "/api/exposure" },
+    { "source": "/v1/quantum/exposure/jobs", "destination": "/api/jobs" },
+    { "source": "/v1/quantum/exposure/jobs/:id", "destination": "/api/jobs" }
+  ],
+  "functions": { "api/exposure.js": { "maxDuration": 60 } }
+}

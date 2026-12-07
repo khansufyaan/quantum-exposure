@@ -1,0 +1,61 @@
+{
+  "_about": "Real mainnet fixtures, verified against the live prototype on 2026-12-04 (BTC block 978731, ETH block 26555606). 'expect' holds the fields that should stay stable; 'observed' is a point-in-time snapshot (balances, scores and UTXO counts move with the chain and with prices).",
+  "fixtures": [
+    { "covers": ["p2pk", "PUBKEY_IN_OUTPUT"], "network": "btc-mainnet",
+      "address": "04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f",
+      "note": "Genesis block coinbase public key, entered as a raw pubkey (P2PK has no address form).",
+      "expect": { "addressType": "p2pk", "exposed": true, "reason": "PUBKEY_IN_OUTPUT", "firstExposedTx": "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b", "firstExposedAt": "2009-01-03T18:15:05.000Z", "recommendation": "SWEEP_TO_FRESH_ADDRESS" },
+      "observed": { "balanceUsd": 2504769, "exposedUtxos": 19, "riskScore": 90 } },
+
+    { "covers": ["p2pkh", "NEVER_SPENT"], "network": "btc-mainnet", "address": "1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF",
+      "expect": { "addressType": "p2pkh", "exposed": false, "reason": "NEVER_SPENT", "firstExposedTx": null, "riskScore": 0, "recommendation": "MONITOR" },
+      "observed": { "balanceUsd": 4004659805, "exposedUtxos": 0 } },
+
+    { "covers": ["p2pkh", "ADDRESS_REUSE"], "network": "btc-mainnet", "address": "1P5ZEDWTKTFGxQjZphgWPQUpe554WKDfHQ",
+      "expect": { "addressType": "p2pkh", "exposed": true, "reason": "ADDRESS_REUSE", "recommendation": "SWEEP_TO_FRESH_ADDRESS" },
+      "observed": { "balanceUsd": 1782, "exposedUtxos": 301, "riskScore": 65, "firstExposedTx": "null in prototype (history too deep for public-API paging)" } },
+
+    { "covers": ["p2wpkh", "ADDRESS_REUSE"], "network": "btc-mainnet", "address": "bc1qm34lsc65zpw79lxes69zkqmk6ee3ewf0j77s3h",
+      "expect": { "addressType": "p2wpkh", "exposed": true, "reason": "ADDRESS_REUSE", "recommendation": "SWEEP_TO_FRESH_ADDRESS" },
+      "observed": { "balanceUsd": 277314, "exposedUtxos": 36, "riskScore": 66 } },
+
+    { "covers": ["p2sh", "ADDRESS_REUSE"], "network": "btc-mainnet", "address": "34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo",
+      "note": "Held about $12.4B on 2026-12-04; by 2026-12-07 nearly all of it had moved out. Still exposed while any balance remains, which shows why observed values are snapshots.",
+      "expect": { "addressType": "p2sh", "exposed": true, "reason": "ADDRESS_REUSE", "recommendation": "SWEEP_TO_FRESH_ADDRESS" },
+      "observed": { "balanceUsd": 12451010456, "exposedUtxos": 5118, "riskScore": 83 } },
+
+    { "covers": ["p2wsh", "ADDRESS_REUSE"], "network": "btc-mainnet", "address": "bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97",
+      "expect": { "addressType": "p2wsh", "exposed": true, "reason": "ADDRESS_REUSE", "recommendation": "SWEEP_TO_FRESH_ADDRESS" },
+      "observed": { "balanceUsd": 7863850026, "exposedUtxos": 69, "riskScore": 86 } },
+
+    { "covers": ["p2tr", "TAPROOT_OUTPUT_KEY"], "network": "btc-mainnet", "address": "bc1p48mt5rku2pfusjvxwdpntjcd8sz6mz3lgzu0lu73yzss72mqc33q63mg3e",
+      "note": "Active address picked from a recent block; balance will move.",
+      "expect": { "addressType": "p2tr", "exposed": true, "reason": "TAPROOT_OUTPUT_KEY", "recommendation": "SWEEP_TO_FRESH_ADDRESS" },
+      "observed": { "balanceUsd": 219622086, "exposedUtxos": 185, "riskScore": 80 } },
+
+    { "covers": ["p2tr", "NO_FUNDS"], "network": "btc-mainnet", "address": "bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr",
+      "note": "BIP-86 test-vector address. Zero balance overrides the always-exposed rule.",
+      "expect": { "addressType": "p2tr", "exposed": false, "reason": "NO_FUNDS", "riskScore": 0, "recommendation": "NONE" } },
+
+    { "covers": ["p2mr"], "network": "btc-mainnet", "address": "bc1zqurswpc8qurswpc8qurswpc8qurswpc8qurswpc8qurswpc8qursc3hgeh",
+      "note": "Synthetic witness-v2 address: P2MR is not active on mainnet, so no funded real address exists. Checks graceful recognition only.",
+      "expect": { "addressType": "p2mr", "exposed": false, "reason": "NO_FUNDS", "recommendation": "NONE" } },
+
+    { "covers": ["eoa", "HAS_SIGNED_TX"], "network": "eth-mainnet", "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+      "note": "Now an EIP-7702 delegated EOA; still treated as an EOA.",
+      "expect": { "addressType": "eoa", "exposed": true, "reason": "HAS_SIGNED_TX", "firstExposedAt": "2015-10-01T18:08:05.000Z", "recommendation": "MIGRATE_TO_SMART_ACCOUNT" },
+      "observed": { "balanceUsd": 8923, "riskScore": 76, "caveat": "native balance only on the keyless backend when the public token lookup fails" } },
+
+    { "covers": ["eoa", "NEVER_SIGNED"], "network": "eth-mainnet", "address": "0x000000000000000000000000000000000000dEaD",
+      "expect": { "addressType": "eoa", "exposed": false, "reason": "NEVER_SIGNED", "riskScore": 0, "recommendation": "MONITOR" },
+      "observed": { "balanceUsd": 19444689 } },
+
+    { "covers": ["contract", "OWNER_ANALYSIS_NOT_SUPPORTED"], "network": "eth-mainnet", "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "expect": { "addressType": "contract", "accountType": "contract", "exposed": null, "reason": "OWNER_ANALYSIS_NOT_SUPPORTED", "riskScore": 0 } }
+  ],
+  "missing": [
+    { "covers": ["p2ms", "PUBKEY_IN_OUTPUT"], "status": "No verified mainnet fixture yet. Rule and raw-script input are unit-tested with a mocked chain. Needs a known unspent bare-multisig scriptPubKey from the internal index." },
+    { "covers": ["KEY_REUSE"], "status": "No verified mainnet fixture yet. Sibling-format detection is unit-tested with a mocked chain. Finding a real pair needs the revealed-hash160 index." },
+    { "covers": ["KEY_REUSE via P2PK"], "address": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", "status": "KNOWN WRONG in prototype: returns NEVER_SPENT. This P2PKH address is hash160 of the genesis pubkey, which is revealed in the genesis P2PK output, so the spec answer is exposed / KEY_REUSE. Detecting it needs the revealed-hash160 index." }
+  ]
+}

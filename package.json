@@ -1,0 +1,9 @@
+{
+  "name": "quantum-exposure",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Prototype API and one-page checker: is the public key behind a Bitcoin or EVM address exposed on-chain?",
+  "scripts": { "test": "node --test" },
+  "engines": { "node": "22.x" }
+}

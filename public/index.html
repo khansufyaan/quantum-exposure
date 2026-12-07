@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Is your wallet exposed to quantum?</title>
+<meta name="description" content="Most wallets leak their public key the first time they send. Paste a Bitcoin or EVM address and see if yours has. Free, no wallet connect.">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body data-state="idle">
+<canvas id="orb" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <a class="brand" href="/">Quantum Exposure</a>
+    <button class="ghost" id="api" type="button">Get the API</button>
+  </header>
+
+  <section class="stage">
+    <div class="orb-space" id="space"></div>
+
+    <div class="hero" id="hero">
+      <h1>Is your wallet exposed to quantum?</h1>
+      <p class="sub">Most wallets leak their public key the first time they send. Paste an address and see if yours has.</p>
+    </div>
+
+    <div class="result" id="result" aria-live="polite">
+      <p class="who" id="r-who"></p>
+      <h2 class="verdict" id="r-verdict"></h2>
+      <p class="why" id="r-why"></p>
+      <dl class="stats">
+        <div><dt id="r-vlabel">Value at risk</dt><dd id="r-value"></dd></div>
+        <div><dt>Risk score, out of 100</dt><dd id="r-score"></dd></div>
+        <div><dt>Exposed since</dt><dd id="r-since"></dd></div>
+        <div><dt id="r-xlabel">Exposed outputs</dt><dd id="r-extra"></dd></div>
+      </dl>
+      <p class="next" id="r-next"></p>
+      <div class="actions">
+        <button class="primary" id="share" type="button">Post on X</button>
+        <button class="ghost" id="cta" type="button">Scan a whole portfolio</button>
+        <button class="link" id="again" type="button">Check another address</button>
+      </div>
+    </div>
+
+    <form id="f" autocomplete="off">
+      <input id="addr" name="address" placeholder="Paste a Bitcoin or EVM address" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Address">
+      <select id="net" aria-label="Network">
+        <option value="eth-mainnet">Ethereum</option>
+        <option value="base-mainnet">Base</option>
+        <option value="arb-mainnet">Arbitrum</option>
+        <option value="opt-mainnet">Optimism</option>
+        <option value="polygon-mainnet">Polygon</option>
+      </select>
+      <button class="primary" id="go" type="submit">Check</button>
+    </form>
+    <p class="status" id="status" role="status"></p>
+
+    <p class="tease" id="tease">No wallet handy? Check a famous one.</p>
+    <div class="chips" id="chips">
+      <button type="button" data-a="04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f"><i>&#8383;</i><span><b>Satoshi's coins</b><small>Mined January 2009</small></span></button>
+      <button type="button" data-a="1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF"><i>&#8383;</i><span><b>79,957 idle BTC</b><small>Untouched since 2011</small></span></button>
+      <button type="button" data-a="bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97"><i>&#8383;</i><span><b>Exchange vault</b><small>One of Bitcoin's largest</small></span></button>
+      <button type="button" data-a="0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"><i>&#926;</i><span><b>vitalik.eth</b><small>Ethereum co-founder</small></span></button>
+    </div>
+  </section>
+
+  <footer>
+    <span id="meta">Bitcoin, Ethereum, Base, Arbitrum, Optimism and Polygon. Free, nothing to connect.</span>
+    <button class="link" id="json" type="button" hidden>View raw response</button>
+  </footer>
+</main>
+
+<dialog id="dlg">
+  <div class="sheet">
+    <h3 id="d-title">One call for the whole book.</h3>
+    <p id="d-sub">Send a list of addresses. Get back which keys are exposed, why, since when, the dollars behind them, a risk score and what to do next.</p>
+    <pre id="d-code"></pre>
+    <p class="fine" id="d-fine">Built for 1,000 addresses per call. This prototype accepts 25.</p>
+    <div class="actions">
+      <button class="primary" id="d-copy" type="button">Copy request</button>
+      <button class="link" id="d-close" type="button">Close</button>
+    </div>
+  </div>
+</dialog>
+<script src="/app.js"></script>
+</body>
+</html>
