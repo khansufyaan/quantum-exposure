@@ -47,8 +47,11 @@ P2PK and bare multisig have no address form. Pass the raw public key or the raw 
 | Account | Result | Reason code |
 |---|---|---|
 | Wallet that has sent at least one transaction | Exposed | `HAS_SIGNED_TX` |
-| Wallet that has never sent | Not exposed | `NEVER_SIGNED` |
+| Wallet that has never sent here, but has on another supported EVM chain | Exposed | `SIGNED_ON_OTHER_CHAIN` |
+| Wallet that has never sent on any supported chain | Not exposed | `NEVER_SIGNED` |
 | Contract | Not analyzed | `OWNER_ANALYSIS_NOT_SUPPORTED` |
+
+One key controls a wallet on every EVM chain, so the checker looks at all five supported chains before calling a wallet not exposed. The site asks about all five at once and shows one answer.
 
 EIP-7702 delegated wallets are treated as wallets, since the key still controls the account.
 
@@ -99,14 +102,14 @@ The response has a portfolio `summary`, one entry per address in `results`, and 
 
 A result may also carry `warnings` when the public data source could not answer part of the question, for example when an address has too much history to find its first spend.
 
-The prototype accepts 25 addresses per request. The design target is 1,000, with an async jobs endpoint for larger sets; the jobs endpoints exist but return 501.
+The prototype accepts 25 addresses per request and about 20 requests a minute per IP (best effort). The design target is 1,000, with an async jobs endpoint for larger sets; the jobs endpoints exist but return 501.
 
 ## Run it
 
 Requires Node 22. There are no dependencies.
 
 ```bash
-npm test          # 46 unit tests, no network needed
+npm test          # 49 unit tests, no network needed
 npx vercel dev    # serves the page and the API locally
 ```
 
@@ -131,6 +134,7 @@ lib/btc-address.js    Bitcoin address parsing for every format
 lib/btc-provider.js   Bitcoin chain data
 lib/evm-provider.js   EVM chain data
 lib/scan.js           request validation and orchestration
+lib/ratelimit.js      best-effort per-IP limiter
 api/exposure.js       the endpoint
 public/               the one-page checker
 test/                 unit tests for every rule
@@ -142,10 +146,14 @@ docs/DESIGN.md        data model, indexes, query plan, cost and latency estimate
 
 Last run against the live site on 2026-12-07: all six networks returned correct verdicts for wallets that have sent, wallets that have not, a contract, and each Bitcoin address type in the fixtures.
 
+## License
+
+MIT. See [LICENSE](LICENSE).
+
 ## Known gaps
 
-- **Key reuse is only partly detected.** The checker looks at sibling legacy, SegWit and wrapped-SegWit addresses. It misses keys revealed in P2PK outputs or inside scripts. Example: `1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa` returns not exposed, but its key sits in the genesis block's P2PK output. Fixing this needs an index of every revealed key.
-- **One key, many chains.** An EVM wallet that has never sent on Ethereum but has sent on Base is exposed everywhere. The per-network rule does not catch this.
+- **Key reuse is only partly detected.** The checker looks at sibling legacy, SegWit and wrapped-SegWit addresses. It misses keys revealed in P2PK outputs or inside scripts, with one exception: the genesis block key is hardcoded in `lib/scan.js`, so `1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa` is answered correctly. Every other early-Bitcoin key with the same pattern is still missed. Fixing this properly needs an index of every revealed key.
+- **Cross-chain covers five chains only.** A wallet that has only ever sent on an EVM chain outside the five supported ones still shows as not exposed.
 - **Dollar values are rough.** On the default data source, ERC-20 balances often fail to load, so the value is the native balance only. When they do load, illiquid tokens can inflate it.
 - **"Exposed since" is often missing** on busy addresses and on some EVM chains, because the public sources cannot find the first outgoing transaction cheaply.
 - **Results are not fully pinned to a block height.** EVM state reads are; Bitcoin history, token balances and prices are not.

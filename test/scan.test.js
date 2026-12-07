@@ -16,7 +16,7 @@ function fakeFetch(routes) {
     if (init?.body && url.includes('rpc')) {
       const { method, params } = JSON.parse(init.body);
       const r = routes.rpc?.[method];
-      return res({ result: typeof r === 'function' ? r(params) : r });
+      return res({ result: typeof r === 'function' ? r(params, url) : r });
     }
     for (const [k, v] of Object.entries(routes)) if (k !== 'rpc' && url.endsWith(k)) return res(v);
     return { ok: false, status: 404, json: async () => ({}) };
@@ -124,6 +124,22 @@ test('EVM contract => exposed null, OWNER_ANALYSIS_NOT_SUPPORTED', async () => {
 test('EVM EIP-7702 delegated EOA is still treated as an EOA', async () => {
   const out = await run([{ network: 'eth-mainnet', address: EOA }], evmRoutes({ rpc: { eth_getCode: '0xef0100' + 'ab'.repeat(20), eth_getTransactionCount: '0x2' } }));
   assert.equal(out.results[0].addressType, 'eoa'); assert.equal(out.results[0].reason, 'HAS_SIGNED_TX');
+});
+
+test('EVM EOA never sent here but sent on another chain => SIGNED_ON_OTHER_CHAIN', async () => {
+  const out = await run([{ network: 'eth-mainnet', address: EOA }], evmRoutes({
+    rpc: { eth_getTransactionCount: (params, url) => (url.includes('base') ? '0x3' : '0x0') },
+  }));
+  const r = out.results[0];
+  assert.equal(r.exposed, true); assert.equal(r.reason, 'SIGNED_ON_OTHER_CHAIN');
+  assert.deepEqual(r.exposedVia, ['base-mainnet']); assert.equal(r.recommendation, 'MIGRATE_TO_SMART_ACCOUNT');
+});
+test('Genesis address: never spent, key revealed in the genesis P2PK output => KEY_REUSE', async () => {
+  const a = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
+  const out = await run([{ network: 'btc-mainnet', address: a }], { [`/address/${a}`]: st(3, 0) });
+  const r = out.results[0];
+  assert.equal(r.exposed, true); assert.equal(r.reason, 'KEY_REUSE');
+  assert.equal(r.firstExposedAt, '2009-01-03T18:15:05.000Z'); assert.match(r.keyReuseVia, /genesis/);
 });
 
 // ---------- Request handling + constraints

@@ -98,8 +98,8 @@ Out of scope for v1, per spec:
 - Executing the sweep or migration
 
 Found while building:
-- **Cross-chain EVM exposure.** One key, many chains. An EOA with nonce 0 on Ethereum that has signed on Base is exposed everywhere. The per-network rule misses this. Cheap to fix once `evm_account_activity` exists for all chains.
-- **KEY_REUSE is only partly detectable without index 2.** The prototype checks sibling P2PKH / P2WPKH / P2SH-P2WPKH addresses. It misses keys revealed in P2PK outputs or inside scripts. Concrete miss: `1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa` returns `NEVER_SPENT`, but its key sits in the genesis P2PK output.
+- **Cross-chain EVM exposure.** One key, many chains. Handled across the five supported chains with reason `SIGNED_ON_OTHER_CHAIN` (not in the original spec). A wallet that has only sent on an unsupported EVM chain is still missed.
+- **KEY_REUSE is only partly detectable without index 2.** The prototype checks sibling P2PKH / P2WPKH / P2SH-P2WPKH addresses. It misses keys revealed in P2PK outputs or inside scripts. The genesis key is hardcoded as a one-entry stand-in for index 2, so `1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa` returns `KEY_REUSE`; every other P2PK-revealed key is still missed.
 - **Token valuation is noisy.** Airdropped, illiquid tokens can carry a nominal price and inflate `balanceUsd` (vitalik.eth shows six-figure "value" in junk tokens on Blockscout). Needs a liquidity or allowlist filter in the Prices path.
 - **P2SH/P2WSH "script revealed"** is treated as "has spent". Correct for exposure of the script, but whether that exposes a key depends on the script.
 - **Webhook `KEY_EXPOSED`** not built (spec: after the endpoint works). **Async jobs** not built.
@@ -107,4 +107,4 @@ Found while building:
 
 ## 9. Tests
 
-`npm test` runs 46 unit tests with no network: every Bitcoin and EVM rule, risk score components, summary math, address parsing for every format, KEY_REUSE sibling lookup, EIP-7702, request validation, and a check that banned wording never appears in output.
+`npm test` runs 49 unit tests with no network: every Bitcoin and EVM rule, risk score components, summary math, address parsing for every format, KEY_REUSE sibling lookup, EIP-7702, request validation, and a check that banned wording never appears in output.

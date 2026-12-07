@@ -77,6 +77,12 @@ test('EOA nonce 0 with funds: NEVER_SIGNED, MONITOR', () => {
 test('EOA nonce 0 without funds: NEVER_SIGNED, NONE', () => {
   assert.equal(evm({ balanceUsd: 0 }).recommendation, 'NONE');
 });
+test('EOA nonce 0 here but signed on another EVM chain: SIGNED_ON_OTHER_CHAIN', () => {
+  const r = evm({ signedElsewhere: ['base-mainnet'] });
+  assert.equal(r.exposed, true); assert.equal(r.reason, 'SIGNED_ON_OTHER_CHAIN');
+  assert.equal(r.recommendation, 'MIGRATE_TO_SMART_ACCOUNT'); assert.ok(r.riskScore >= 50);
+  assert.equal(evm({ signedElsewhere: [] }).reason, 'NEVER_SIGNED');
+});
 test('Contract: exposed null, OWNER_ANALYSIS_NOT_SUPPORTED', () => {
   const r = evm({ accountType: 'contract', nonce: 1 });
   assert.equal(r.accountType, 'contract'); assert.equal(r.addressType, 'contract');

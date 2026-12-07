@@ -104,19 +104,20 @@ const NETS = { 'eth-mainnet': 'Ethereum', 'base-mainnet': 'Base', 'arb-mainnet':
 const WHY = {
   PUBKEY_IN_OUTPUT: `The public key is written into the output itself. It has been readable by anyone since the day it was funded.`,
   TAPROOT_OUTPUT_KEY: `A Taproot address is a public key. It is visible for as long as funds sit here.`,
-  ADDRESS_REUSE: `This address has spent before, which published its key. Funds are still sitting behind that same key.`,
-  KEY_REUSE: `This address never spent, but the same key was published by a spend from one of its sibling address formats.`,
-  HAS_SIGNED_TX: `This wallet has signed a transaction, and every signature reveals the public key behind it.`,
+  ADDRESS_REUSE: `This address has sent before, which made its key public. Funds are still sitting behind that same key.`,
+  KEY_REUSE: `This address has never sent, but the same key was made public somewhere else on the chain.`,
+  HAS_SIGNED_TX: `This wallet has sent a transaction, and every signature reveals its public key. One key controls it on every EVM chain.`,
+  SIGNED_ON_OTHER_CHAIN: `This wallet has never sent on this chain, but it has on another. It is the same key everywhere, so it is exposed here too.`,
   NO_FUNDS: `There are no funds behind this address right now.`,
-  NEVER_SPENT: `This address has never spent. Only a hash of its key is on-chain, and a hash can't be reversed.`,
-  NEVER_SIGNED: `This wallet has never sent a transaction, so its public key has never appeared on-chain.`,
+  NEVER_SPENT: `This address has never sent. Only a hash of its key is on-chain, and a hash can't be reversed.`,
+  NEVER_SIGNED: `This wallet has never sent a transaction on any chain we check, so its public key has never appeared on-chain.`,
   NOT_EXPOSED_AT_REST: `This format commits to a script tree by hash. No public key is visible while funds sit here.`,
   OWNER_ANALYSIS_NOT_SUPPORTED: `This is a contract, not a key. Its exposure depends on the keys of whoever controls it, which this version does not inspect.`,
 };
 const NEXT = {
-  SWEEP_TO_FRESH_ADDRESS: `<b>What to do:</b> move the funds to a brand-new key at a bc1q address that has never spent. Avoid Taproot.`,
-  MIGRATE_TO_SMART_ACCOUNT: `<b>What to do:</b> move assets to a smart account, where signing keys can be rotated without changing the address.`,
-  MONITOR: `<b>Keep it that way:</b> the key is published the first time this address spends, so move everything out in one go when you do.`,
+  SWEEP_TO_FRESH_ADDRESS: `<b>No rush:</b> nothing can exploit this today. When you are ready, move the funds to a brand-new address starting with bc1q that has never sent.`,
+  MIGRATE_TO_SMART_ACCOUNT: `<b>No rush:</b> nothing can exploit this today. The long-term fix is a smart wallet, where the signing key can be swapped without changing your address.`,
+  MONITOR: `<b>Keep it that way:</b> the key goes public the first time this address sends, so when you do, move everything out in one go.`,
   NONE: `Nothing to do.`,
 };
 const STEPS = ['Reading the chain', 'Checking the spend history', 'Looking for a revealed key', 'Pricing what sits behind it'];
@@ -132,25 +133,41 @@ function countUp(el, to, fmt) {
 
 /* ---------- Flow ---------- */
 let last = null, current = null, timer = null;
-const networkFor = (a) => a.startsWith('0x') ? $('net').value : 'btc-mainnet';
+
+// One key controls a wallet on every EVM chain, so the per-chain results become one answer.
+function combine(list) {
+  const ok = list.filter((r) => !r.error);
+  if (!ok.length) return list[0];
+  const total = ok.reduce((s, r) => s + r.balanceUsd, 0), wallets = ok.filter((r) => r.addressType !== 'contract');
+  if (!wallets.length) return { ...ok[0], balanceUsd: total, multi: { signed: [], total: ok.length } };
+  const signed = wallets.filter((r) => r.reason === 'HAS_SIGNED_TX'), exposed = wallets.some((r) => r.exposed === true);
+  const firsts = signed.map((r) => r.firstExposedAt).filter(Boolean).sort();
+  return {
+    ...wallets[0], network: 'eth-mainnet', addressType: 'eoa', exposed, reason: exposed ? 'HAS_SIGNED_TX' : 'NEVER_SIGNED',
+    firstExposedAt: firsts[0] || null, balanceUsd: total, riskScore: Math.max(...wallets.map((r) => r.riskScore)), exposedUtxos: null,
+    recommendation: exposed ? 'MIGRATE_TO_SMART_ACCOUNT' : total > 0 ? 'MONITOR' : 'NONE',
+    multi: { signed: signed.map((r) => NETS[r.network]), total: ok.length },
+  };
+}
 const say = (msg, err, busy) => { $('status').textContent = msg; $('status').classList.toggle('err', !!err); $('status').classList.toggle('busy', !!busy); };
 
-$('addr').addEventListener('input', () => { $('net').classList.toggle('on', $('addr').value.trim().startsWith('0x')); say(''); });
+$('addr').addEventListener('input', () => say(''));
 $('chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $('addr').value = b.dataset.a; $('addr').dispatchEvent(new Event('input')); $('f').requestSubmit(); });
 
 $('f').addEventListener('submit', async (e) => {
   e.preventDefault();
   const address = $('addr').value.trim(); if (!address) { $('addr').focus(); return; }
   if (address.startsWith('0x') && !/^0x[0-9a-fA-F]{40}$/.test(address)) { say('An EVM address is 0x followed by 40 characters. This one is a different length.', true); return; }
-  const network = networkFor(address);
+  const evm = address.startsWith('0x');
+  const addresses = evm ? Object.keys(NETS).map((network) => ({ network, address })) : [{ network: 'btc-mainnet', address }];
   $('go').disabled = true; $('go').textContent = 'Checking'; document.body.dataset.state = 'scan'; orb('scan');
   let i = 0; say(STEPS[0], false, true); timer = setInterval(() => { i = Math.min(i + 1, STEPS.length - 1); say(STEPS[i], false, true); }, 1500);
   try {
     const started = performance.now();
-    const r = await fetch('/v1/quantum/exposure', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ addresses: [{ network, address }] }) });
+    const r = await fetch('/v1/quantum/exposure', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ addresses }) });
     const j = await r.json(); last = j;
     if (j.error) throw new Error(j.error.message);
-    const res = j.results[0];
+    const res = evm ? combine(j.results) : j.results[0];
     if (res.error) throw new Error(res.error.code === 'INVALID_ADDRESS' ? `That address isn't valid. Check for a missing or mistyped character.` : `The chain data source didn't answer. Check again in a moment.`);
     const wait = 900 - (performance.now() - started); if (wait > 0 && !REDUCED) await new Promise((ok) => setTimeout(ok, wait));
     clearInterval(timer); say(''); render(res, j.metadata);
@@ -164,29 +181,29 @@ function render(r, meta) {
   document.documentElement.style.setProperty('--accent', { exposed: '#ff453a', safe: '#30d158', neutral: '#f5f5f7' }[state]);
   document.body.dataset.state = state; document.body.classList.add('has-result'); orb(state);
 
-  const kind = (NETS[r.network] ? NETS[r.network] + ' ' : '') + (TYPES[r.addressType] || r.addressType);
+  const kind = r.multi ? (r.addressType === 'contract' ? 'Smart contract' : 'EVM wallet') : TYPES[r.addressType] || r.addressType;
   $('r-who').innerHTML = '<b></b><span></span>'; $('r-who').firstChild.textContent = kind.charAt(0).toUpperCase() + kind.slice(1); $('r-who').lastChild.textContent = short(r.address);
   const v = $('r-verdict'); v.style.animation = 'none'; void v.offsetWidth; v.style.animation = '';
-  v.textContent = state === 'exposed' ? 'Exposed.' : state === 'neutral' ? 'Not analyzed.' : r.reason === 'NO_FUNDS' ? 'Nothing at risk.' : 'Not exposed at rest.';
+  v.textContent = state === 'exposed' ? 'Exposed.' : state === 'neutral' ? 'Not analyzed.' : r.reason === 'NO_FUNDS' ? 'Nothing at risk.' : r.reason === 'NOT_EXPOSED_AT_REST' ? 'Not exposed.' : 'Not exposed. Yet.';
   $('r-why').textContent = WHY[r.reason] || '';
 
   $('r-vlabel').textContent = state === 'exposed' ? 'Value at risk' : 'Balance';
   countUp($('r-value'), r.balanceUsd, usd);
   countUp($('r-score'), r.riskScore, (n) => String(Math.round(n)));
   $('r-since').textContent = r.firstExposedAt ? new Date(r.firstExposedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short' }) : state === 'exposed' ? 'Unknown' : 'Never';
-  if (r.exposedUtxos != null) { $('r-xlabel').textContent = 'Exposed outputs'; $('r-extra').textContent = r.exposedUtxos.toLocaleString('en-US'); }
-  else { $('r-xlabel').textContent = 'Network'; $('r-extra').textContent = NETS[r.network] || r.network; }
+  if (r.multi) { $('r-xlabel').textContent = 'Has sent on'; $('r-extra').textContent = r.multi.signed.length + ' of ' + r.multi.total + ' chains'; }
+  else { $('r-xlabel').textContent = 'Exposed deposits'; $('r-extra').textContent = (r.exposedUtxos || 0).toLocaleString('en-US'); }
   $('r-next').innerHTML = NEXT[r.recommendation] || '';
 
   const h = meta.blockHeights[r.network];
-  $('meta').textContent = 'Read at block ' + (h ? h.toLocaleString('en-US') : 'unknown') + '. Confirmed chain data only.';
+  $('meta').textContent = (r.multi ? 'Checked on ' + r.multi.total + ' EVM chains' : 'Read at block ' + (h ? h.toLocaleString('en-US') : 'unknown')) + '. Confirmed chain data only.';
   $('json').hidden = false;
-  history.replaceState(null, '', '?a=' + encodeURIComponent(r.address) + (NETS[r.network] ? '&n=' + r.network : ''));
+  history.replaceState(null, '', '?a=' + encodeURIComponent(r.address));
 }
 
 $('again').onclick = () => {
   document.body.classList.remove('has-result'); document.body.dataset.state = 'idle'; orb('idle');
-  $('addr').value = ''; $('net').classList.remove('on'); $('json').hidden = true; current = null;
+  $('addr').value = ''; $('json').hidden = true; current = null;
   $('meta').textContent = 'Bitcoin, Ethereum, Base, Arbitrum, Optimism and Polygon. Free, nothing to connect.';
   history.replaceState(null, '', location.pathname); $('addr').focus();
 };
@@ -223,8 +240,8 @@ function openSheet(raw) {
     $('d-code').textContent = JSON.stringify(last, null, 2); $('d-fine').hidden = true; $('d-copy').textContent = 'Copy response';
   } else {
     const ex = current ? { network: current.network, address: current.address } : { network: 'btc-mainnet', address: '1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF' };
-    $('d-title').textContent = 'One call for the whole book.';
-    $('d-sub').textContent = 'Send a list of addresses. Get back which keys are exposed, why, since when, the dollars behind them, a risk score and what to do next.';
+    $('d-title').textContent = 'Check up to 1,000 wallets in one request.';
+    $('d-sub').textContent = 'For developers. Send a list of addresses. Get back which keys are exposed, why, since when, the dollars behind them, a risk score and what to do next.';
     $('d-code').textContent = `curl -X POST ${location.origin}/v1/quantum/exposure -H 'content-type: application/json' -d '${JSON.stringify({ addresses: [ex, { network: 'eth-mainnet', address: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045' }] })}'`;
     $('d-fine').hidden = false; $('d-copy').textContent = 'Copy request';
   }
@@ -237,10 +254,9 @@ $('d-close').onclick = () => $('dlg').close();
 $('dlg').addEventListener('click', (e) => { if (e.target === $('dlg')) $('dlg').close(); });
 $('d-copy').onclick = async () => { try { await navigator.clipboard.writeText($('d-code').textContent); $('d-copy').textContent = 'Copied'; } catch { $('d-copy').textContent = 'Select the text to copy'; } };
 
-/* ---------- Shared links: /?a=<address>&n=<network> ---------- */
+/* ---------- Shared links: /?a=<address> ---------- */
 const q = new URLSearchParams(location.search);
 if (q.get('a')) {
-  $('addr').value = q.get('a'); $('addr').dispatchEvent(new Event('input'));
-  if (q.get('n') && NETS[q.get('n')]) $('net').value = q.get('n');
+  $('addr').value = q.get('a');
   $('f').requestSubmit();
 }

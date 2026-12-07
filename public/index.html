@@ -32,25 +32,18 @@
         <div><dt id="r-vlabel">Value at risk</dt><dd id="r-value"></dd></div>
         <div><dt>Risk score, out of 100</dt><dd id="r-score"></dd></div>
         <div><dt>Exposed since</dt><dd id="r-since"></dd></div>
-        <div><dt id="r-xlabel">Exposed outputs</dt><dd id="r-extra"></dd></div>
+        <div><dt id="r-xlabel">Exposed deposits</dt><dd id="r-extra"></dd></div>
       </dl>
       <p class="next" id="r-next"></p>
       <div class="actions">
         <button class="primary" id="share" type="button">Post on X</button>
-        <button class="ghost" id="cta" type="button">Scan a whole portfolio</button>
+        <button class="ghost" id="cta" type="button">Check many wallets at once</button>
         <button class="link" id="again" type="button">Check another address</button>
       </div>
     </div>
 
     <form id="f" autocomplete="off">
       <input id="addr" name="address" placeholder="Paste a Bitcoin or EVM address" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Address">
-      <select id="net" aria-label="Network">
-        <option value="eth-mainnet">Ethereum</option>
-        <option value="base-mainnet">Base</option>
-        <option value="arb-mainnet">Arbitrum</option>
-        <option value="opt-mainnet">Optimism</option>
-        <option value="polygon-mainnet">Polygon</option>
-      </select>
       <button class="primary" id="go" type="submit">Check</button>
     </form>
     <p class="status" id="status" role="status"></p>
@@ -66,14 +59,14 @@
 
   <footer>
     <span id="meta">Bitcoin, Ethereum, Base, Arbitrum, Optimism and Polygon. Free, nothing to connect.</span>
-    <button class="link" id="json" type="button" hidden>View raw response</button>
+    <span style="display:flex;gap:14px;flex:none"><button class="link" id="json" type="button" hidden>View raw response</button><a class="link" style="text-decoration:none" href="https://github.com/khansufyaan/quantum-exposure" target="_blank" rel="noopener">Open source on GitHub</a></span>
   </footer>
 </main>
 
 <dialog id="dlg">
   <div class="sheet">
-    <h3 id="d-title">One call for the whole book.</h3>
-    <p id="d-sub">Send a list of addresses. Get back which keys are exposed, why, since when, the dollars behind them, a risk score and what to do next.</p>
+    <h3 id="d-title">Check up to 1,000 wallets in one request.</h3>
+    <p id="d-sub">For developers. Send a list of addresses. Get back which keys are exposed, why, since when, the dollars behind them, a risk score and what to do next.</p>
     <pre id="d-code"></pre>
     <p class="fine" id="d-fine">Built for 1,000 addresses per call. This prototype accepts 25.</p>
     <div class="actions">

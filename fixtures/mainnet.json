@@ -11,6 +11,10 @@
       "expect": { "addressType": "p2pkh", "exposed": false, "reason": "NEVER_SPENT", "firstExposedTx": null, "riskScore": 0, "recommendation": "MONITOR" },
       "observed": { "balanceUsd": 4004659805, "exposedUtxos": 0 } },
 
+    { "covers": ["p2pkh", "KEY_REUSE"], "network": "btc-mainnet", "address": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+      "note": "Genesis address. Never spent, but its key is in the genesis P2PK output. Answered via a one-entry hardcoded list, not a general index.",
+      "expect": { "addressType": "p2pkh", "exposed": true, "reason": "KEY_REUSE", "firstExposedTx": "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b", "firstExposedAt": "2009-01-03T18:15:05.000Z", "recommendation": "SWEEP_TO_FRESH_ADDRESS" } },
+
     { "covers": ["p2pkh", "ADDRESS_REUSE"], "network": "btc-mainnet", "address": "1P5ZEDWTKTFGxQjZphgWPQUpe554WKDfHQ",
       "expect": { "addressType": "p2pkh", "exposed": true, "reason": "ADDRESS_REUSE", "recommendation": "SWEEP_TO_FRESH_ADDRESS" },
       "observed": { "balanceUsd": 1782, "exposedUtxos": 301, "riskScore": 65, "firstExposedTx": "null in prototype (history too deep for public-API paging)" } },
@@ -56,6 +60,6 @@
   "missing": [
     { "covers": ["p2ms", "PUBKEY_IN_OUTPUT"], "status": "No verified mainnet fixture yet. Rule and raw-script input are unit-tested with a mocked chain. Needs a known unspent bare-multisig scriptPubKey from the internal index." },
     { "covers": ["KEY_REUSE"], "status": "No verified mainnet fixture yet. Sibling-format detection is unit-tested with a mocked chain. Finding a real pair needs the revealed-hash160 index." },
-    { "covers": ["KEY_REUSE via P2PK"], "address": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", "status": "KNOWN WRONG in prototype: returns NEVER_SPENT. This P2PKH address is hash160 of the genesis pubkey, which is revealed in the genesis P2PK output, so the spec answer is exposed / KEY_REUSE. Detecting it needs the revealed-hash160 index." }
+    { "covers": ["KEY_REUSE via P2PK, general case"], "status": "Only the genesis key is handled (hardcoded in lib/scan.js, see the fixture for 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa). Any other address whose key was revealed in a P2PK output still returns NEVER_SPENT. Detecting those needs the revealed-hash160 index." }
   ]
 }
